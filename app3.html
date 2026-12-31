@@ -47,6 +47,12 @@
     backdrop-filter: blur(4px); transition: opacity 0.4s ease; pointer-events: none;
   }
   #loading.hide { opacity: 0; }
+  /* ---- 10s 旋转视频模式（1080x1920） ---- */
+  body.video .bar, body.video .hint, body.video #info { display: none; }
+  body.video .title { top: 86px; left: 64px; }
+  body.video .title h1 { font-size: 96px; letter-spacing: 16px; }
+  body.video .title .sub { margin-top: 22px; font-size: 27px; letter-spacing: 5px; }
+  body.video .title .note { margin-top: 12px; font-size: 21px; letter-spacing: 1.5px; }
   @media (max-width: 760px) {
     .title { top: 14px; left: 14px; }
     .title h1 { font-size: 22px; letter-spacing: 3px; }
@@ -355,8 +361,34 @@ window.addEventListener('resize', () => {
 
 /* ---------------- animate ---------------- */
 const clock = new THREE.Clock();
+const VIDEO_T = 10; // seconds per full turn
+const videoMode = location.hash.includes('video');
+if (videoMode) {
+  document.body.classList.add('video');
+  setAutoRotate(false);
+  view.theta = 0.44; view.phi = 1.26; view.radius = 78;
+  goal.theta = view.theta; goal.phi = view.phi; goal.radius = view.radius;
+  target.set(0, 4.2, 0); goalTarget.set(0, 4.2, 0);
+  infoBox.classList.remove('show');
+}
+function renderAt(theta) {
+  camera.position.set(
+    target.x + view.radius * Math.sin(view.phi) * Math.sin(theta),
+    target.y + view.radius * Math.cos(view.phi),
+    target.z + view.radius * Math.sin(view.phi) * Math.cos(theta)
+  );
+  camera.lookAt(target);
+  renderer.render(scene, camera);
+}
+// for deterministic video capture: t in [0, 10)
+window.__renderVideoFrame = (t) => {
+  const theta = 0.44 + (t / VIDEO_T) * Math.PI * 2;
+  view.theta = theta; goal.theta = theta;
+  renderAt(theta);
+};
 function animate() {
   requestAnimationFrame(animate);
+  if (videoMode) return;
   const dt = Math.min(clock.getDelta(), 0.05);
 
   if (autoRotate && !dragging) goal.theta += dt * 0.14;

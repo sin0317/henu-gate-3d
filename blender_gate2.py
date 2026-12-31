@@ -203,6 +203,8 @@ try:
         "tex_porcelain": tex_mat("tex_porcelain", "porcelain.png", 0.32),
         "tex_brick": tex_mat("tex_brick", "brick.png", 0.9, 0.0, (3, 2)),
         "tex_column": tex_mat("tex_column", "column.png", 0.82),
+        "tex_sign": tex_mat("tex_sign", "sign.png", 0.55),
+        "brick_plain": make_mat("brick_plain", 0x8a8a84, 0.9),
         "tex_plaque": tex_mat("tex_plaque", "plaque_bg.png", 0.5, 0.1),
         "tex_plaque_back": tex_mat("tex_plaque_back", "plaque_bg_back.png", 0.5, 0.1),
         "tex_cel_blank": tex_mat("tex_cel_blank", "celadon_blank.png", 0.5),
@@ -239,6 +241,8 @@ try:
         box("pcap3", 1.42, 0.2, 2.44, px, top - 0.14, 0, M["bluegrey_d"], 0.03)
     for px in (-2.86, 2.86):
         box("white_plaque", 0.34, 0.46, 0.04, px, 3.3, 1.08, make_mat("offwhite", 0xf2f0e8, 0.6))
+        plane("sign_f", 0.32, 0.44, px, 3.3, 1.103, M["tex_sign"], back=False)
+        plane("sign_b", 0.32, 0.44, px, 3.3, -1.103, M["tex_sign"], back=True)
 
     # ---------- center arch spandrel (boolean) ----------
     archHalf, springY, archRise, topY = 2.42, 2.4, 1.3, 4.86
@@ -261,8 +265,6 @@ try:
         tr.scale = (archHalf - 0.02, archRise - 0.02, 1.0)
         tr.data.materials.append(M["bluegrey_l"])
     box("arch_molding", 4.84, 0.14, 2.0, 0, 4.5, 0, M["bluegrey_l"], 0.03)
-    for xs in (-1, 1):
-        box("arch_cai", 0.5, 0.16, 0.3, xs * 2.0, 4.22, 0.95, M["paint_blue"], 0.02)
 
     # center iron gate
     for s in (1, -1):
@@ -281,11 +283,17 @@ try:
     for s in (1, -1):
         cx = s * 4.56
         box("side_wall", 1.88, 1.62, 0.9, cx, 3.76, 0.55, M["bluegrey"], 0.03)
-        box("side_lintel", 1.9, 0.42, 1.0, cx, 3.12, 0.6, M["tex_blueband"], 0.03)
+        box("side_lintel", 1.9, 0.42, 1.0, cx, 3.12, 0.6, M["paint_navy"], 0.03)
+        plane("side_lintel_f", 1.86, 0.4, cx, 3.12, 1.104, M["tex_blueband"], back=False)
+        plane("side_lintel_b", 1.86, 0.4, cx, 3.12, 0.096, M["tex_blueband"], back=True)
         box("porcelain_frame", 1.74, 0.9, 0.08, cx, 3.98, 0.98, M["bluegrey_d"], 0.02)
-        box("porcelain_panel", 1.56, 0.78, 0.1, cx, 3.98, 1.02, M["tex_porcelain"])
+        box("porcelain_panel", 1.56, 0.78, 0.1, cx, 3.98, 1.02, M["bluegrey_d"])
+        plane("porcelain_f", 1.56, 0.78, cx, 3.98, 1.074, M["tex_porcelain"], back=False)
+        plane("porcelain_b", 1.56, 0.78, cx, 3.98, 0.966, M["tex_porcelain"], back=True)
         # painted beam + celadon cartouche
-        box("side_beam", 1.88, 0.94, 1.05, cx, 5.03, 0.5, M["tex_paint"], 0.02)
+        box("side_beam", 1.88, 0.94, 1.05, cx, 5.03, 0.5, M["paint_blue"], 0.02)
+        plane("side_beam_f", 1.84, 0.9, cx, 5.03, 1.03, M["tex_paint"], back=False)
+        plane("side_beam_b", 1.84, 0.9, cx, 5.03, -0.03, M["tex_paint"], back=True)
         for zs in (1, -1):
             box("cartouche_trim", 1.18, 0.58, 0.05, cx, 5.03, zs * 1.03, M["celadon_edge"], 0.015)
             if zs > 0:
@@ -320,7 +328,9 @@ try:
             text3d("plaque_main_止于至善", "止于至善", 0.72, 0, 5.53, -0.68, M["gold"], back=True, extrude=0.05, spacing=1.12)
 
     # ---------- frieze ----------
-    box("frieze", 4.84, 0.9, 1.1, 0, 6.65, 0, M["tex_paint"], 0.02)
+    box("frieze", 4.84, 0.9, 1.1, 0, 6.65, 0, M["paint_blue"], 0.02)
+    plane("frieze_f", 4.8, 0.86, 0, 6.65, 0.556, M["tex_paint"], back=False)
+    plane("frieze_b", 4.8, 0.86, 0, 6.65, -0.556, M["tex_paint"], back=True)
     for zs in (1, -1):
         box("frieze_cart_frame", 1.58, 0.64, 0.06, 0, 6.65, zs * 0.56, M["celadon_edge"], 0.02)
         plane("frieze_cart", 1.48, 0.54, 0, 6.65, zs * 0.596, M["tex_cel_blank"], back=(zs < 0))
@@ -347,7 +357,9 @@ try:
     # ---------- wing rooms ----------
     for s in (1, -1):
         wx = s * 9.05
-        box("wing_wall", 4.6, 3.25, 3.4, wx, 1.625, -0.2, M["tex_brick"], 0.03)
+        box("wing_wall", 4.6, 3.25, 3.4, wx, 1.625, -0.2, M["brick_plain"], 0.03)
+        plane("wing_wall_f", 4.54, 3.19, wx, 1.625, 1.506, M["tex_brick"], back=False)
+        plane("wing_wall_b", 4.54, 3.19, wx, 1.625, -1.906, M["tex_brick"], back=True)
         box("wing_door", 0.9, 2.1, 0.08, wx - s * 0.9, 1.1, 1.51, M["window"])
         box("wing_window", 1.1, 0.9, 0.08, wx + s * 0.8, 1.9, 1.51, M["window"])
         box("wing_sill", 1.2, 0.08, 0.1, wx + s * 0.8, 1.4, 1.53, M["bluegrey_l"])

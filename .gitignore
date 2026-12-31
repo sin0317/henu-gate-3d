@@ -1,2 +1,4 @@
 node_modules/
 *.blend1
+video-frames/
+*.mp4

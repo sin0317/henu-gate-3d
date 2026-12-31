@@ -218,6 +218,17 @@ window.makeAll = async function () {
   T.celadon_mingde = cvs(384, 160, (ctx, w, h) => celadonBase(ctx, w, h, '明德'));
   T.celadon_xinmin = cvs(384, 160, (ctx, w, h) => celadonBase(ctx, w, h, '新民'));
 
+  /* ---- white pillar sign with red text ---- */
+  T.sign = cvs(360, 480, (ctx, w, h) => {
+    ctx.fillStyle = '#f4f2ec'; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#a8322a'; ctx.lineWidth = 10; ctx.strokeRect(10, 10, w - 20, h - 20);
+    ctx.fillStyle = '#b3261e'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = 'bold 76px "KaiTi","STKaiti",serif';
+    const lines = ['全国重点', '文物保护', '单位'];
+    lines.forEach((ln, i) => ctx.fillText(ln, w / 2, 120 + i * 110));
+    ctx.fillStyle = '#8f1f18'; ctx.fillRect(70, 420, w - 140, 4);
+  });
+
   /* ---- column: light cool-grey stone/concrete ---- */
   T.column = cvs(256, 512, (ctx, w, h) => {
     ctx.fillStyle = '#8a959c'; ctx.fillRect(0, 0, w, h);
