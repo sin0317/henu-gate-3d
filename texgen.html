@@ -79,7 +79,7 @@ window.makeAll = async function () {
     ctx.fillStyle = '#274c94';
     for (let i = 0; i < 8; i++) { ctx.beginPath(); ctx.arc(70 + i * 71, 60, 5, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.arc(70 + i * 71, h - 60, 5, 0, Math.PI * 2); ctx.fill(); }
   });
-  T.plaque_bg = cvs(1400, 520, (ctx, w, h) => {
+  const drawPlaque = (ctx, w, h, withCallig) => {
     ctx.fillStyle = '#153a68'; ctx.fillRect(0, 0, w, h);
     ctx.strokeStyle = '#d9b25a'; ctx.lineWidth = 10; ctx.strokeRect(9, 9, w - 18, h - 18);
     for (let i = 0; i < 46; i++) {
@@ -104,11 +104,15 @@ window.makeAll = async function () {
       ctx.strokeRect(x + 17, y + 17, cell - 34, cell - 34);
     }
     ctx.restore();
-    ctx.save();
-    ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 5;
-    ctx.drawImage(cimg, 700 - 470, 260 - 104, 940, 207);
-    ctx.restore();
-  });
+    if (withCallig) {
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 5;
+      ctx.drawImage(cimg, 700 - 470, 260 - 104, 940, 207);
+      ctx.restore();
+    }
+  };
+  T.plaque_bg = cvs(1400, 520, (ctx, w, h) => drawPlaque(ctx, w, h, true));
+  T.plaque_bg_back = cvs(1400, 520, (ctx, w, h) => drawPlaque(ctx, w, h, false));
   const celadonBase = (ctx, w, h, text) => {
     ctx.fillStyle = '#dfe8d5'; ctx.fillRect(0, 0, w, h);
     ctx.strokeStyle = '#2f6a5d'; ctx.lineWidth = 8; ctx.strokeRect(10, 10, w - 20, h - 20);

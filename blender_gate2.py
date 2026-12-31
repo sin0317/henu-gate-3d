@@ -204,6 +204,7 @@ try:
         "tex_brick": tex_mat("tex_brick", "brick.png", 0.9, 0.0, (3, 2)),
         "tex_column": tex_mat("tex_column", "column.png", 0.82),
         "tex_plaque": tex_mat("tex_plaque", "plaque_bg.png", 0.5, 0.1),
+        "tex_plaque_back": tex_mat("tex_plaque_back", "plaque_bg_back.png", 0.5, 0.1),
         "tex_cel_blank": tex_mat("tex_cel_blank", "celadon_blank.png", 0.5),
         "tex_cel_mingde": tex_mat("tex_cel_mingde", "celadon_mingde.png", 0.5),
         "tex_cel_xinmin": tex_mat("tex_cel_xinmin", "celadon_xinmin.png", 0.5),
@@ -290,7 +291,7 @@ try:
             if zs > 0:
                 plane("cartouche_f", 1.08, 0.46, cx, 5.03, 1.062, M["tex_cel_blank"], back=False)
             else:
-                cm = M["tex_cel_xinmin"] if s > 0 else M["tex_cel_mingde"]
+                cm = M["tex_cel_mingde"] if s > 0 else M["tex_cel_xinmin"]
                 plane("cartouche_b", 1.08, 0.46, cx, 5.03, -1.062, cm, back=True)
         # side door
         box("side_door_frame", 1.88, 2.95, 0.2, cx, 1.475, 0.35, M["bluegrey_d"])
@@ -314,7 +315,7 @@ try:
         box("plaque_frame_blue", 4.0, 0.14, 0.12, 0, 5.53 - 0.63, zs * 0.63, M["paint_blue"])
         box("plaque_frame_blue", 0.14, 1.4, 0.12, 1.93, 5.53, zs * 0.63, M["paint_blue"])
         box("plaque_frame_blue", 0.14, 1.4, 0.12, -1.93, 5.53, zs * 0.63, M["paint_blue"])
-        plane("plaque_face", 3.86, 1.16, 0, 5.53, zs * 0.606, M["tex_plaque"], back=(zs < 0))
+        plane("plaque_face", 3.86, 1.16, 0, 5.53, zs * 0.606, M["tex_plaque"] if zs > 0 else M["tex_plaque_back"], back=(zs < 0))
         if zs < 0:
             text3d("plaque_main_止于至善", "止于至善", 0.72, 0, 5.53, -0.68, M["gold"], back=True, extrude=0.05, spacing=1.12)
 

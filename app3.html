@@ -382,6 +382,7 @@ if (h.includes('back')) setView('back');
 if (h.includes('plaque')) setView('plaque');
 if (h.includes('white')) setMode(1);
 if (h.includes('wire')) setMode(2);
+if (h.includes('front') || h.includes('back') || h.includes('plaque')) { view.theta = goal.theta; view.phi = goal.phi; view.radius = goal.radius; target.copy(goalTarget); }
 animate();
 </script>
 </body>
