@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>河南大学 · 明伦校区南大门 — 3D 微缩模型</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1018; }
+  body {
+    font-family: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", sans-serif;
+    background: radial-gradient(ellipse 85% 75% at 50% 38%, #5a6b85 0%, #2a3245 50%, #11141d 100%);
+    transition: background 0.8s ease;
+  }
+  body.night { background: radial-gradient(ellipse 85% 75% at 50% 38%, #1c2a4a 0%, #0c1326 52%, #05070d 100%); }
+  #stage { position: fixed; inset: 0; }
+  canvas { display: block; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+  .vignette { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse 78% 72% at 50% 48%, transparent 55%, rgba(4,6,12,0.5) 100%); }
+  .title { position: fixed; top: 26px; left: 32px; color: #f4ebd6; pointer-events: none; text-shadow: 0 2px 18px rgba(0,0,0,0.6); }
+  .title h1 { margin: 0; font-family: "STKaiti", "KaiTi", "{{SECRET_9l81b34q}}", serif; font-size: 38px; font-weight: 700; letter-spacing: 5px; }
+  .title .sub { margin-top: 8px; font-size: 12px; letter-spacing: 2.5px; color: #d6cab0; opacity: 0.9; }
+  .title .note { margin-top: 6px; font-size: 11px; letter-spacing: 1px; color: #98a2b8; opacity: 0.9; }
+  .hint { position: fixed; bottom: 66px; left: 50%; transform: translateX(-50%); font-size: 12px; letter-spacing: 2px; color: #b3bccd; opacity: 0.72; pointer-events: none; white-space: nowrap; }
+  .bar { position: fixed; bottom: 20px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .bar.presets { left: 50%; transform: translateX(-50%); justify-content: center; }
+  .bar.toggles { right: 24px; justify-content: flex-end; }
+  .bar button {
+    background: rgba(20, 26, 40, 0.55); border: 1px solid rgba(226, 203, 148, 0.35);
+    color: #eddfbd; font-size: 12px; letter-spacing: 1px; padding: 7px 14px; border-radius: 999px;
+    cursor: pointer; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    transition: background 0.2s, border-color 0.2s, color 0.2s; font-family: inherit; white-space: nowrap;
+  }
+  .bar button:hover { background: rgba(198, 164, 92, 0.25); border-color: rgba(226, 203, 148, 0.7); }
+  .bar button.on { background: rgba(198, 164, 92, 0.32); border-color: #e2cb94; color: #fff3d6; }
+  #info {
+    position: fixed; left: 28px; bottom: 74px; max-width: 300px;
+    background: rgba(14, 19, 32, 0.78); border: 1px solid rgba(226, 203, 148, 0.35);
+    border-radius: 12px; padding: 12px 15px; color: #efe5cf; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    opacity: 0; transform: translateY(6px); transition: opacity 0.25s ease, transform 0.25s ease; pointer-events: none;
+  }
+  #info.show { opacity: 1; transform: none; }
+  #info h3 { margin: 0 0 5px; font-size: 14px; letter-spacing: 2px; color: #f4d58a; font-weight: 600; }
+  #info p { margin: 0; font-size: 12px; line-height: 1.65; color: #cfd6e3; }
+  #loading {
+    position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    color: #d6cab0; letter-spacing: 3px; font-size: 13px; background: rgba(13,16,24,0.45);
+    backdrop-filter: blur(4px); transition: opacity 0.4s ease; pointer-events: none;
+  }
+  #loading.hide { opacity: 0; }
+  @media (max-width: 760px) {
+    .title { top: 14px; left: 14px; }
+    .title h1 { font-size: 22px; letter-spacing: 3px; }
+    .title .note { max-width: 70vw; line-height: 1.5; }
+    .bar.presets { left: 12px; right: 12px; transform: none; bottom: 62px; }
+    .bar.toggles { right: 12px; bottom: 12px; left: 12px; justify-content: center; }
+    .hint { display: none; }
+    #info { left: 12px; right: 12px; max-width: none; bottom: 124px; }
+  }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div class="vignette"></div>
+<div class="title">
+  <h1>河南大学</h1>
+  <div class="sub">明伦校区南大门 · 1936 · 四柱三开间牌楼式</div>
+  <div class="note">Blender 建模 · GLB 导入 · Three.js 交互 · 通高 10.39 m · 宽 13.4 m · 进深 7.8 m</div>
+</div>
+<div class="hint">拖动旋转 · 滚轮缩放 · 点击构件看说明</div>
+<div id="info"><h3></h3><p></p></div>
+<div class="bar presets">
+  <button data-view="full" class="on">全景</button>
+  <button data-view="front">正面</button>
+  <button data-view="back">背面</button>
+  <button data-view="plaque">门匾</button>
+</div>
+<div class="bar toggles">
+  <button id="btn-rotate" class="on">自动旋转</button>
+  <button id="btn-night">入夜</button>
+  <button id="btn-mode">贴图</button>
+</div>
+<div id="loading">模型加载中…</div>
+
+<script type="text/plain" id="three-src"><!--THREE--></script>
+<script type="text/plain" id="bgu-src"><!--BGU--></script>
+<script type="text/plain" id="gltf-src"><!--GLTF--></script>
+<script type="text/plain" id="glb-src"><!--GLB--></script>
+<script type="module">
+const src = (id) => document.getElementById(id).textContent;
+const blobUrl = (text) => URL.createObjectURL(new Blob([text], { type: 'text/javascript' }));
+
+const threeUrl = blobUrl(src('three-src'));
+const THREE = await import(threeUrl);
+
+const bguUrl = blobUrl(src('bgu-src').replace(/from\s+['"]three['"]/g, `from '${threeUrl}'`));
+const gltfSrc = src('gltf-src')
+  .replace(/from\s+['"]three['"]/g, `from '${threeUrl}'`)
+  .replace(/from\s+['"]\.\.\/utils\/BufferGeometryUtils\.js['"]/g, `from '${bguUrl}'`);
+const { GLTFLoader } = await import(blobUrl(gltfSrc));
+
+/* ---------------- renderer / scene / camera ---------------- */
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+stage.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(32, window.innerWidth / window.innerHeight, 0.5, 400);
+
+/* ---------------- environment (procedural equirect for reflections) ---------------- */
+{
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+  const ctx = c.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, 0, 256);
+  g.addColorStop(0, '#5f7cae'); g.addColorStop(0.42, '#a8bdd8'); g.addColorStop(0.52, '#f6dfb8');
+  g.addColorStop(0.62, '#7a6a55'); g.addColorStop(1, '#1e1a16');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 512, 256);
+  const sg = ctx.createRadialGradient(360, 96, 2, 360, 96, 70);
+  sg.addColorStop(0, 'rgba(255,245,220,1)'); sg.addColorStop(0.25, 'rgba(255,232,190,0.85)'); sg.addColorStop(1, 'rgba(255,232,190,0)');
+  ctx.fillStyle = sg; ctx.fillRect(250, 0, 220, 200);
+  const envTex = new THREE.CanvasTexture(c);
+  envTex.mapping = THREE.EquirectangularReflectionMapping;
+  envTex.colorSpace = THREE.SRGBColorSpace;
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromEquirectangular(envTex).texture;
+  envTex.dispose(); pmrem.dispose();
+}
+
+/* ---------------- lights ---------------- */
+const hemi = new THREE.HemisphereLight(0xdbe6ff, 0x5a4a3a, 1.0);
+scene.add(hemi);
+
+const sun = new THREE.DirectionalLight(0xffe2b8, 3.0);
+sun.position.set(16, 23, 19);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -18; sun.shadow.camera.right = 18;
+sun.shadow.camera.top = 18; sun.shadow.camera.bottom = -18;
+sun.shadow.camera.near = 1; sun.shadow.camera.far = 90;
+sun.shadow.bias = -0.0004;
+sun.shadow.normalBias = 0.05;
+scene.add(sun);
+sun.target.position.set(0, 4, 0);
+scene.add(sun.target);
+
+const rim = new THREE.DirectionalLight(0x9dbbff, 0.55);
+rim.position.set(-16, 10, -14);
+scene.add(rim);
+
+const frontFill = new THREE.PointLight(0xffc58a, 26, 34, 2);
+frontFill.position.set(0, 5.5, 10);
+scene.add(frontFill);
+
+const floods = [];
+for (const x of [-4.5, 0, 4.5]) {
+  const sp = new THREE.SpotLight(0xffd29a, 0, 46, Math.PI / 4, 0.55, 1.5);
+  sp.position.set(x, 0.9, 10.5);
+  sp.target.position.set(x, 7.5, 0);
+  scene.add(sp); scene.add(sp.target);
+  floods.push(sp);
+}
+
+/* ---------------- soft contact shadow under plinth ---------------- */
+{
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(128, 128, 30, 128, 128, 126);
+  g.addColorStop(0, 'rgba(0,0,0,0.60)'); g.addColorStop(0.55, 'rgba(0,0,0,0.32)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 256, 256);
+  const t = new THREE.CanvasTexture(c);
+  const sh = new THREE.Mesh(new THREE.PlaneGeometry(31, 21), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, opacity: 0.9 }));
+  sh.rotation.x = -Math.PI / 2;
+  sh.position.set(0, -1.27, 0);
+  scene.add(sh);
+}
+
+/* ---------------- load GLB (Blender model) ---------------- */
+const glbB64 = src('glb-src').trim();
+const bin = atob(glbB64);
+const bytes = new Uint8Array(bin.length);
+for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+
+const world = new THREE.Group();
+scene.add(world);
+
+const loader = new GLTFLoader();
+loader.parse(bytes.buffer, '', (gltf) => {
+  const root = gltf.scene;
+  root.traverse((o) => {
+    if (o.isMesh) {
+      o.castShadow = true;
+      o.receiveShadow = true;
+      if (o.material && 'envMapIntensity' in o.material) o.material.envMapIntensity = 0.55;
+    }
+  });
+  world.add(root);
+  queueMicrotask(() => { applyMode(); applyCfg(night ? nightCfg : dayCfg); });
+  document.getElementById('loading').classList.add('hide');
+}, (err) => {
+  console.error('GLB parse failed', err);
+  document.getElementById('loading').textContent = '模型加载失败';
+});
+
+/* ---------------- orbit controls ---------------- */
+const target = new THREE.Vector3(0, 4.3, 0);
+const goalTarget = new THREE.Vector3(0, 4.3, 0);
+const view = { theta: 0.44, phi: 1.29, radius: 41 };
+const goal = { ...view };
+let dragging = false, moved = 0, lastX = 0, lastY = 0, autoRotate = true;
+const el = renderer.domElement;
+
+el.addEventListener('pointerdown', (e) => {
+  dragging = true; moved = 0; lastX = e.clientX; lastY = e.clientY;
+  el.setPointerCapture(e.pointerId);
+});
+el.addEventListener('pointermove', (e) => {
+  if (!dragging) return;
+  const dx = e.clientX - lastX, dy = e.clientY - lastY;
+  lastX = e.clientX; lastY = e.clientY;
+  moved += Math.abs(dx) + Math.abs(dy);
+  goal.theta -= dx * 0.0055;
+  goal.phi = Math.max(0.42, Math.min(1.5, goal.phi - dy * 0.0045));
+});
+const endDrag = (e) => {
+  dragging = false;
+  try { el.releasePointerCapture(e.pointerId); } catch {}
+  if (moved < 6) pickComponent(e);
+};
+el.addEventListener('pointerup', endDrag);
+el.addEventListener('pointercancel', () => { dragging = false; });
+el.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  goal.radius = Math.max(12, Math.min(62, goal.radius * (1 + Math.sign(e.deltaY) * 0.08)));
+}, { passive: false });
+
+/* ---------------- component picking & info ---------------- */
+const INFO = [
+  [/^plaque_main|plaque_face|plaque_back|plaque_frame/, '匾额', '正面「河南大学」集米芾行书，北面「止于至善」为柳体楷书，两侧为「明德」「新民」。木底回纹描金、蓝绿边框。'],
+  [/^spandrel|^torus|arch_molding|arch_cai|^bar|^rail/, '券拱门洞与铁栅', '中门宽 4.84 m、高 3.7 m，椭圆券拱融西方线脚；双开铁艺栅门带金色环饰。'],
+  [/^roof_cent/, '中央主楼屋顶', '青瓦歇山顶，正脊置吻兽与宝顶，垂脊列脊兽，檐角起翘。'],
+  [/^roof_side/, '两侧次楼屋顶', '次楼低于主楼，三重飞檐错落，同为青瓦歇山。'],
+  [/^wing_/, '耳房', '门楼两侧青砖耳房，布瓦顶，原为门卫值班室。'],
+  [/^pshaft|^pbase|^pcap|^ptrim|pillar|white_plaque/, '方柱', '四根蓝灰色方柱，叠涩柱帽、石质柱础；四柱三开间，东西宽 13.4 m。'],
+  [/^dg_/, '斗拱', '檐下斗拱层承托出檐，朱红与青绿相间。'],
+  [/^side_|^porcelain|^cartouche/, '次间', '两侧间设铁栅门、青花窗格、蓝绿彩画额枋与素色菱形花板。'],
+  [/^frieze/, '彩画额枋', '蓝底沥粉贴金彩画纹样，中嵌浅青花板。'],
+  [/^plinth|^plate_|^grass|^plaza|^road|^curb|^hedge/, '底座与广场', '圆形木底座配铜牌「河南大学 · 明伦校区南大门 · 1936」，铺地与绿化。'],
+  [/^leaf|^trunk|^bush/, '校园绿化', '行道树与修剪绿篱。'],
+];
+const raycaster = new THREE.Raycaster();
+const infoBox = document.getElementById('info');
+function pickComponent(e) {
+  const rect = el.getBoundingClientRect();
+  const mouse = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+  raycaster.setFromCamera(mouse, camera);
+  const hits = raycaster.intersectObject(world, true);
+  if (!hits.length) { infoBox.classList.remove('show'); return; }
+  let name = hits[0].object.name || '';
+  for (const [re, title, desc] of INFO) {
+    if (re.test(name)) {
+      infoBox.querySelector('h3').textContent = title;
+      infoBox.querySelector('p').textContent = desc;
+      infoBox.classList.add('show');
+      return;
+    }
+  }
+  infoBox.classList.remove('show');
+}
+
+/* ---------------- camera presets ---------------- */
+const PRESETS = {
+  full: { theta: 0.44, phi: 1.29, radius: 41, t: [0, 4.3, 0] },
+  front: { theta: 0.0, phi: 1.42, radius: 33, t: [0, 4.4, 0] },
+  back: { theta: Math.PI, phi: 1.42, radius: 33, t: [0, 4.4, 0] },
+  plaque: { theta: 0.1, phi: 1.46, radius: 15.5, t: [0, 5.45, 0] },
+};
+const viewButtons = [...document.querySelectorAll('[data-view]')];
+function setView(key) {
+  const p = PRESETS[key];
+  if (!p) return;
+  let th = p.theta;
+  while (th - view.theta > Math.PI) th -= Math.PI * 2;
+  while (th - view.theta < -Math.PI) th += Math.PI * 2;
+  goal.theta = th; goal.phi = p.phi; goal.radius = p.radius;
+  goalTarget.set(p.t[0], p.t[1], p.t[2]);
+  viewButtons.forEach(b => b.classList.toggle('on', b.dataset.view === key));
+  if (key !== 'full') setAutoRotate(false);
+}
+viewButtons.forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+
+/* ---------------- UI ---------------- */
+const btnRotate = document.getElementById('btn-rotate');
+const btnNight = document.getElementById('btn-night');
+const btnMode = document.getElementById('btn-mode');
+function setAutoRotate(on) {
+  autoRotate = on;
+  btnRotate.classList.toggle('on', on);
+  btnRotate.textContent = on ? '自动旋转' : '已暂停';
+}
+btnRotate.addEventListener('click', () => setAutoRotate(!autoRotate));
+
+let night = false;
+const dayCfg = { sun: 3.0, hemi: 1.0, rim: 0.55, fill: 26, exposure: 1.12, flood: 0, env: 0.55 };
+const nightCfg = { sun: 0.28, hemi: 0.28, rim: 0.7, fill: 6, exposure: 1.02, flood: 85, env: 0.22 };
+function applyCfg(t) {
+  sun.intensity = t.sun;
+  hemi.intensity = t.hemi;
+  rim.intensity = t.rim;
+  frontFill.intensity = t.fill;
+  renderer.toneMappingExposure = t.exposure;
+  floods.forEach((f, i) => { f.intensity = t.flood * (i === 1 ? 1.15 : 0.9); });
+  world.traverse((o) => { if (o.isMesh && o.material && 'envMapIntensity' in o.material) o.material.envMapIntensity = t.env; });
+}
+function setNight(on) {
+  night = on;
+  document.body.classList.toggle('night', on);
+  btnNight.classList.toggle('on', on);
+  btnNight.textContent = on ? '天亮' : '入夜';
+  applyCfg(on ? nightCfg : dayCfg);
+}
+btnNight.addEventListener('click', () => setNight(!night));
+
+/* ---------------- view modes: 贴图 / 白膜 / 线框 ---------------- */
+let mode = 0;
+const origMats = new Map();
+const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf1efe8, roughness: 0.88, metalness: 0.0 });
+const wireMat = new THREE.MeshBasicMaterial({ color: 0x9fc3ff, wireframe: true });
+const MODE_NAMES = ['贴图', '白膜', '线框'];
+function applyMode() {
+  world.traverse((o) => {
+    if (!o.isMesh) return;
+    if (!origMats.has(o)) origMats.set(o, o.material);
+    if (mode === 0) o.material = origMats.get(o);
+    else if (mode === 1) o.material = whiteMat;
+    else o.material = wireMat;
+  });
+  btnMode.textContent = MODE_NAMES[mode];
+  btnMode.classList.toggle('on', mode !== 0);
+}
+function setMode(m) { mode = m % 3; applyMode(); }
+btnMode.addEventListener('click', () => setMode(mode + 1));
+
+/* ---------------- resize ---------------- */
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+/* ---------------- animate ---------------- */
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+
+  if (autoRotate && !dragging) goal.theta += dt * 0.14;
+  view.theta += (goal.theta - view.theta) * 0.08;
+  view.phi += (goal.phi - view.phi) * 0.08;
+  view.radius += (goal.radius - view.radius) * 0.08;
+  target.lerp(goalTarget, 0.08);
+
+  camera.position.set(
+    target.x + view.radius * Math.sin(view.phi) * Math.sin(view.theta),
+    target.y + view.radius * Math.cos(view.phi),
+    target.z + view.radius * Math.sin(view.phi) * Math.cos(view.theta)
+  );
+  camera.lookAt(target);
+
+  renderer.render(scene, camera);
+}
+// test hooks via hash: #night #front #back #plaque #white #wire
+const h = location.hash;
+if (h.includes('night')) setNight(true);
+if (h.includes('front')) setView('front');
+if (h.includes('back')) setView('back');
+if (h.includes('plaque')) setView('plaque');
+if (h.includes('white')) setMode(1);
+if (h.includes('wire')) setMode(2);
+animate();
+</script>
+</body>
+</html>
