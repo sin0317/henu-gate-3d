@@ -315,9 +315,7 @@ try:
         box("plaque_frame_blue", 0.14, 1.4, 0.12, 1.93, 5.53, zs * 0.63, M["paint_blue"])
         box("plaque_frame_blue", 0.14, 1.4, 0.12, -1.93, 5.53, zs * 0.63, M["paint_blue"])
         plane("plaque_face", 3.86, 1.16, 0, 5.53, zs * 0.606, M["tex_plaque"], back=(zs < 0))
-        if zs > 0:
-            text3d("plaque_main_河南大学", "河南大学", 0.82, 0, 5.53, 0.68, M["gold"], back=False, extrude=0.055, spacing=1.02, font="C:/Windows/Fonts/STXINGKA.TTF")
-        else:
+        if zs < 0:
             text3d("plaque_main_止于至善", "止于至善", 0.72, 0, 5.53, -0.68, M["gold"], back=True, extrude=0.05, spacing=1.12)
 
     # ---------- frieze ----------
@@ -380,22 +378,38 @@ try:
     for x, z, s in ((-5.2, 4.4, 0.5), (5.2, 4.4, 0.5), (-9.6, 1.0, 0.55), (9.6, 1.0, 0.55)):
         sphere("bush", s, x, 0.25 + s * 0.65, z, M["leaf2"], scale=(1.3, 1, 1.2), subdiv=2, smooth=True)
 
+    # ---------- flower beds (front) ----------
+    flower_mats = [
+        make_mat("fl_yellow", 0xf2c22e, 0.7),
+        make_mat("fl_orange", 0xe67a2e, 0.7),
+        make_mat("fl_red", 0xc9342a, 0.7),
+        make_mat("fl_white", 0xf1ece0, 0.7),
+    ]
+    rnd_fl = random.Random(42)
+    for sx in (-1, 1):
+        bx = sx * 8.2
+        box("flower_bed", 3.6, 0.42, 1.5, bx, 0.45, 5.0, M["leaf3"], 0.08)
+        for i in range(30):
+            fx = bx + (rnd_fl.random() - 0.5) * 3.2
+            fz = 5.0 + (rnd_fl.random() - 0.5) * 1.2
+            fr = 0.09 + rnd_fl.random() * 0.05
+            sphere("flower", fr, fx, 0.72 + rnd_fl.random() * 0.12, fz, flower_mats[i % 4], subdiv=1, smooth=True)
+
     # ---------- lighting ----------
     world = bpy.data.worlds.new("World"); bpy.context.scene.world = world
     world.use_nodes = True
     nt = world.node_tree; bg = nt.nodes["Background"]
-    sky = nt.nodes.new("ShaderNodeTexSky")
-    sky.sky_type = "NISHITA"; sky.sun_elevation = math.radians(11); sky.sun_rotation = math.radians(140)
-    nt.links.new(sky.outputs["Color"], bg.inputs["Color"]); bg.inputs["Strength"].default_value = 0.16
+    bg.inputs["Color"].default_value = (0.035, 0.055, 0.10, 1.0)
+    bg.inputs["Strength"].default_value = 0.55
 
     bpy.ops.object.light_add(type="SUN", location=(16, -18, 22))
-    sun = bpy.context.object; sun.data.energy = 3.0; sun.data.angle = math.radians(2.5); sun.data.color = (1.0, 0.86, 0.68)
+    sun = bpy.context.object; sun.data.energy = 5.0; sun.data.angle = math.radians(2.5); sun.data.color = (1.0, 0.86, 0.68)
     d = Vector((0, 0, 4)) - sun.location
     sun.rotation_euler = d.to_track_quat("-Z", "Y").to_euler()
 
     # warm fill from front (bounce feel)
     bpy.ops.object.light_add(type="AREA", location=(-12, -22, 9))
-    fill = bpy.context.object; fill.data.energy = 300; fill.data.size = 14; fill.data.color = (1.0, 0.78, 0.55)
+    fill = bpy.context.object; fill.data.energy = 650; fill.data.size = 14; fill.data.color = (1.0, 0.78, 0.55)
     d = Vector((0, 0, 4)) - fill.location; fill.rotation_euler = d.to_track_quat("-Z", "Y").to_euler()
 
     # ---------- camera ----------
@@ -423,7 +437,7 @@ try:
         sc.view_settings.look = "AgX - Medium High Contrast"
     except Exception:
         pass
-    sc.view_settings.exposure = -1.5
+    sc.view_settings.exposure = -0.62
 
     bpy.ops.wm.save_as_mainfile(filepath="D:/自己项目/henu-gate-3d/gate.blend")
     bpy.ops.render.render(write_still=True)

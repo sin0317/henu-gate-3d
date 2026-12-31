@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html><head><meta charset="utf-8"><title>texgen</title></head><body>
+<script src="calligraphy-data.js"></script>
 <script>
 window.TEX = {};
 function cvs(w, h, draw) {
@@ -7,7 +8,8 @@ function cvs(w, h, draw) {
   draw(c.getContext('2d'), w, h);
   return c.toDataURL('image/png');
 }
-window.makeAll = function () {
+window.makeAll = async function () {
+  const cimg = new Image(); cimg.src = window.CALLIGRAPHY_DATA; await cimg.decode();
   const T = {};
   T.tile = cvs(256, 256, (ctx, w, h) => {
     for (let x = 0; x < w; x++) {
@@ -101,6 +103,10 @@ window.makeAll = function () {
       ctx.strokeRect(x + 10, y + 10, cell - 20, cell - 20);
       ctx.strokeRect(x + 17, y + 17, cell - 34, cell - 34);
     }
+    ctx.restore();
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 5;
+    ctx.drawImage(cimg, 700 - 470, 260 - 104, 940, 207);
     ctx.restore();
   });
   const celadonBase = (ctx, w, h, text) => {

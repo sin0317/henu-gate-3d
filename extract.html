@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html><body>
+<script>
+window.extract = async function (thr, warmThr) {
+  const img = new Image();
+  img.src = 'photos2/p01.jpg';
+  await img.decode();
+  const sx = 268, sy = 206, sw = 122, sh = 31;
+  const c = document.createElement('canvas'); c.width = sw; c.height = sh;
+  const ctx = c.getContext('2d');
+  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+  const d = ctx.getImageData(0, 0, sw, sh);
+  // blur luminance slightly to reduce noise
+  const W = sw, H = sh;
+  const lum = new Float32Array(W * H), warm = new Float32Array(W * H);
+  for (let i = 0; i < W * H; i++) {
+    const r = d.data[i * 4], g = d.data[i * 4 + 1], b = d.data[i * 4 + 2];
+    lum[i] = (r * 0.6 + g * 0.4);
+    warm[i] = (r + g) / 2 - b;
+  }
+  const mask = new Float32Array(W * H);
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    const i = y * W + x;
+    let l = (lum[i] * 4 + lum[i - 1] + lum[i + 1] + lum[i - W] + lum[i + W]) / 8;
+    const wm = warm[i];
+    let a = 0;
+    if (l > thr && wm > warmThr) a = Math.min(1, (l - thr) / 45) * Math.min(1, (wm - warmThr) / 26);
+    mask[i] = a;
+  }
+  // small closing: fill pixel if 3 of 8 neighbors are strong
+  const mask2 = new Float32Array(mask);
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    const i = y * W + x;
+    if (mask[i] < 0.25) {
+      let n = 0;
+      for (const dy of [-1, 0, 1]) for (const dx of [-1, 0, 1]) { if ((dx || dy) && mask[i + dy * W + dx] > 0.6) n++; }
+      if (n >= 5) mask2[i] = 0.6;
+    }
+  }
+  // find bbox
+  let minX = W, minY = H, maxX = 0, maxY = 0;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (mask2[y * W + x] > 0.3) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); }
+  const tw = maxX - minX + 2, th = maxY - minY + 2;
+  // render at 8x scale smooth
+  const S = 8;
+  const small = document.createElement('canvas'); small.width = tw; small.height = th;
+  const sctx = small.getContext('2d');
+  const sd = sctx.createImageData(tw, th);
+  for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) {
+    const sx2 = x + minX - 1, sy2 = y + minY - 1;
+    let a = (sx2 >= 0 && sy2 >= 0 && sx2 < W && sy2 < H) ? mask2[sy2 * W + sx2] : 0;
+    a = Math.min(1, a * 1.25);
+    const i = (y * tw + x) * 4;
+    sd.data[i] = 244; sd.data[i + 1] = 196; sd.data[i + 2] = 88; sd.data[i + 3] = Math.round(255 * a);
+  }
+  sctx.putImageData(sd, 0, 0);
+  const big = document.createElement('canvas'); big.width = tw * S; big.height = th * S;
+  const bctx = big.getContext('2d');
+  bctx.imageSmoothingEnabled = true; bctx.imageSmoothingQuality = 'high';
+  bctx.drawImage(small, 0, 0, big.width, big.height);
+  // extra contrast pass on big via composite? keep
+  // preview over maroon
+  const prev = document.createElement('canvas'); prev.width = 960; prev.height = 320;
+  const pctx = prev.getContext('2d');
+  pctx.fillStyle = '#5a2714'; pctx.fillRect(0, 0, 960, 320);
+  const pwid = 880, phei = pwid * big.height / big.width;
+  pctx.shadowColor = 'rgba(0,0,0,0.6)'; pctx.shadowBlur = 6; pctx.shadowOffsetY = 4;
+  pctx.drawImage(big, 40, (320 - phei) / 2, pwid, phei);
+  return { dataUrl: big.toDataURL('image/png'), preview: prev.toDataURL('image/png'), box: [minX + sx, minY + sy, tw, th], w: big.width, h: big.height };
+};
+</script>
+</body></html>
