@@ -380,11 +380,75 @@ function renderAt(theta) {
   camera.lookAt(target);
   renderer.render(scene, camera);
 }
-// for deterministic video capture: t in [0, 10)
+// deterministic video frames: 线稿 → 白模 → 成品, rotating 360° in 10s
+const vid = {};
+function vidInit() {
+  if (vid.cv) return;
+  const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+  vid.cv = mk(1080, 1920); vid.ctx = vid.cv.getContext('2d');
+  vid.ta = mk(1080, 1920); vid.taCtx = vid.ta.getContext('2d');
+  vid.tb = mk(1080, 1920); vid.tbCtx = vid.tb.getContext('2d');
+  whiteMat.color.set(0xf2f0e8);
+  wireMat.color.set(0x8fd0ff);
+}
+const V_STAGES = [
+  { until: 2.3, mode: 2, label: '线稿 · WIREFRAME' },
+  { until: 3.3, modeA: 2, modeB: 1, label: '线稿  →  白模' },
+  { until: 5.7, mode: 1, label: '白模 · CLAY MODEL' },
+  { until: 6.8, modeA: 1, modeB: 0, label: '白模  →  成品' },
+  { until: 10.01, mode: 0, label: '成品 · 贴图材质' },
+];
+function setModeRaw(m) { if (mode !== m) { mode = m; applyMode(); } }
 window.__renderVideoFrame = (t) => {
+  vidInit();
   const theta = 0.44 + (t / VIDEO_T) * Math.PI * 2;
   view.theta = theta; goal.theta = theta;
-  renderAt(theta);
+  const st = V_STAGES.find(s => t < s.until);
+  const idx = V_STAGES.indexOf(st);
+  const A = st.mode !== undefined ? st.mode : st.modeA;
+  const B = st.modeB;
+  let mix = 0;
+  if (B !== undefined) {
+    const start = V_STAGES[idx - 1].until;
+    mix = (t - start) / (st.until - start);
+    mix = Math.max(0, Math.min(1, mix));
+    mix = mix * mix * (3 - 2 * mix);
+  }
+  setModeRaw(A); renderAt(theta);
+  vid.taCtx.clearRect(0, 0, 1080, 1920);
+  vid.taCtx.drawImage(renderer.domElement, 0, 0, 1080, 1920);
+  if (B !== undefined && mix > 0) {
+    setModeRaw(B); renderAt(theta);
+    vid.tbCtx.clearRect(0, 0, 1080, 1920);
+    vid.tbCtx.drawImage(renderer.domElement, 0, 0, 1080, 1920);
+  }
+  const ctx = vid.ctx;
+  const g = ctx.createRadialGradient(540, 760, 120, 540, 900, 1300);
+  g.addColorStop(0, '#35455f'); g.addColorStop(0.5, '#1d2436'); g.addColorStop(1, '#0b0e16');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 1080, 1920);
+  const glow = ctx.createRadialGradient(540, 980, 60, 540, 980, 640);
+  glow.addColorStop(0, 'rgba(255,224,180,0.10)'); glow.addColorStop(1, 'rgba(255,224,180,0)');
+  ctx.fillStyle = glow; ctx.fillRect(0, 0, 1080, 1920);
+  ctx.drawImage(vid.ta, 0, 0);
+  if (B !== undefined && mix > 0) {
+    ctx.save(); ctx.globalAlpha = mix; ctx.drawImage(vid.tb, 0, 0); ctx.restore();
+  }
+  const vg = ctx.createRadialGradient(540, 900, 430, 540, 960, 1250);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(4,6,12,0.55)');
+  ctx.fillStyle = vg; ctx.fillRect(0, 0, 1080, 1920);
+  ctx.fillStyle = '#f4ebd6'; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+  ctx.font = '700 96px "KaiTi","STKaiti","{{SECRET_9l81b34q}}",serif';
+  ctx.fillText('河南大学', 64, 172);
+  ctx.fillStyle = 'rgba(214,202,176,0.92)'; ctx.font = '27px "Noto Sans SC","Microsoft YaHei",sans-serif';
+  ctx.fillText('明伦校区南大门 · 1936 · 四柱三开间牌楼式', 66, 236);
+  ctx.fillStyle = 'rgba(152,162,184,0.92)'; ctx.font = '21px "Noto Sans SC","Microsoft YaHei",sans-serif';
+  ctx.fillText('Blender 建模 · GLB · Three.js · 通高 10.39 m · 宽 13.4 m', 66, 276);
+  ctx.textAlign = 'center';
+  ctx.font = '26px "Noto Sans SC","Microsoft YaHei",sans-serif';
+  ctx.fillStyle = 'rgba(237,223,189,0.92)';
+  ctx.fillText(st.label, 540, 1792);
+  ctx.textAlign = 'left';
+  return vid.cv.toDataURL('image/jpeg', 0.93);
 };
 function animate() {
   requestAnimationFrame(animate);

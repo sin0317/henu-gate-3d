@@ -21,6 +21,7 @@
 - `blender_export_glb.py` — 文字转网格并导出 gate.glb
 - `texgen.html` / `gentex.mjs` — 用 Canvas 生成贴图到 `textures/`（瓦面、青砖、彩画、青花窗格、匾底纹、花板、柱面）
 - `blender-render.png` — Cycles 渲染成图（1440×900）
+- `henu-gate-rotate-10s.mp4` — 朋友圈竖屏旋转视频（1080×1920、30fps、10s：线稿 → 白模 → 成品，一边转一边变）；用 `capture_video.mjs` 逐帧渲染 + ffmpeg 合成
 - `page-day.png` `page-night.png` `page-back.png` `page-plaque.png` `page-white.png` — 网页截图
 - `app2.html` — 早期纯 Three.js 程序化版本（已被 GLB 版取代，留档）
 
