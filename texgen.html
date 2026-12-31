@@ -8,100 +8,174 @@ function cvs(w, h, draw) {
   draw(c.getContext('2d'), w, h);
   return c.toDataURL('image/png');
 }
+function diamond(ctx, cx, cy, rx, ry) {
+  ctx.beginPath(); ctx.moveTo(cx, cy - ry); ctx.lineTo(cx + rx, cy); ctx.lineTo(cx, cy + ry); ctx.lineTo(cx - rx, cy); ctx.closePath();
+}
+
 window.makeAll = async function () {
   const cimg = new Image(); cimg.src = window.CALLIGRAPHY_DATA; await cimg.decode();
   const T = {};
+
+  /* ---- roof tile: warm grey-brown, ribs + horizontals ---- */
   T.tile = cvs(256, 256, (ctx, w, h) => {
     for (let x = 0; x < w; x++) {
       const t = (x % 32) / 32;
       const s = Math.sin(t * Math.PI);
-      const c = 70 + s * 44;
-      ctx.fillStyle = `rgb(${c | 0},${(c + 4) | 0},${(c + 9) | 0})`;
+      const v = 86 + s * 38;
+      ctx.fillStyle = `rgb(${v + 6 | 0},${v | 0},${v - 10 | 0})`;
       ctx.fillRect(x, 0, 1, h);
     }
-    ctx.strokeStyle = 'rgba(20,24,28,0.35)'; ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(30,26,20,0.38)'; ctx.lineWidth = 3;
     for (let y = 0; y < h; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
-    ctx.fillStyle = 'rgba(255,255,255,0.05)';
+    ctx.fillStyle = 'rgba(255,246,228,0.06)';
     for (let y = 0; y < h; y += 32) ctx.fillRect(0, y + 2, w, 3);
+    for (let i = 0; i < 70; i++) {
+      ctx.fillStyle = `rgba(${i % 2 ? '30,26,20' : '235,225,205'},0.05)`;
+      ctx.fillRect((i * 71) % w, (i * 37) % h, 5, 4);
+    }
   });
+
+  /* ---- grey brick ---- */
   T.brick = cvs(512, 512, (ctx, w, h) => {
-    ctx.fillStyle = '#8b939c'; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#75746f'; ctx.fillRect(0, 0, w, h);
     const bh = 26, bw = 74;
     for (let r = 0; r < h / bh + 1; r++) {
       const off = (r % 2) * bw / 2;
       for (let c = -1; c < w / bw + 1; c++) {
-        const shade = 128 + ((r * 7 + c * 13) % 5) * 4;
-        ctx.fillStyle = `rgb(${shade},${shade + 6},${shade + 13})`;
+        const shade = 138 + ((r * 7 + c * 13) % 5) * 4;
+        ctx.fillStyle = `rgb(${shade},${shade - 1},${shade - 6})`;
         ctx.fillRect(c * bw + off + 2, r * bh + 2, bw - 3, bh - 3);
       }
     }
-    ctx.fillStyle = 'rgba(40,44,50,0.12)';
+    ctx.fillStyle = 'rgba(50,48,44,0.10)';
     for (let i = 0; i < 80; i++) ctx.fillRect((i * 97) % w, (i * 53) % h, 14, 3);
   });
+
+  /* ---- 彩画 band: deep navy-teal + fine gold linework + diamond medallions ---- */
   T.paint = cvs(1024, 256, (ctx, w, h) => {
-    ctx.fillStyle = '#184a92'; ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#12386f'; ctx.fillRect(0, 0, w, 26); ctx.fillRect(0, h - 26, w, 26);
-    ctx.fillStyle = '#d9b25a'; ctx.fillRect(0, 26, w, 7); ctx.fillRect(0, h - 33, w, 7);
-    ctx.fillStyle = '#0f6b72'; ctx.fillRect(0, 40, w, 10); ctx.fillRect(0, h - 50, w, 10);
-    for (let i = 0; i < 16; i++) {
-      const cx = 32 + i * 64;
-      ctx.fillStyle = i % 2 ? '#2b6fb5' : '#0f6b72';
-      ctx.beginPath(); ctx.moveTo(cx, 62); ctx.lineTo(cx + 26, 128); ctx.lineTo(cx, 194); ctx.lineTo(cx - 26, 128); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = '#e2c074'; ctx.lineWidth = 5; ctx.stroke();
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#1a3d5e'); g.addColorStop(0.5, '#143250'); g.addColorStop(1, '#102842');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#0f3f4a'; ctx.fillRect(0, 0, w, 22); ctx.fillRect(0, h - 22, w, 22);
+    ctx.fillStyle = '#c9a44c';
+    for (let x = 12; x < w; x += 24) { diamond(ctx, x, 11, 6, 6); ctx.fill(); diamond(ctx, x, h - 11, 6, 6); ctx.fill(); }
+    ctx.strokeStyle = '#c9a44c'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(0, 26); ctx.lineTo(w, 26); ctx.moveTo(0, h - 26); ctx.lineTo(w, h - 26); ctx.stroke();
+    ctx.strokeStyle = 'rgba(201,164,76,0.55)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, 36); ctx.lineTo(w, 36); ctx.moveTo(0, h - 36); ctx.lineTo(w, h - 36); ctx.stroke();
+    for (let i = 0; i < 8; i++) {
+      const cx = 64 + i * 128, cy = h / 2;
+      ctx.fillStyle = '#1c6068'; diamond(ctx, cx, cy, 46, 62); ctx.fill();
+      ctx.strokeStyle = '#d8b25c'; ctx.lineWidth = 4; diamond(ctx, cx, cy, 46, 62); ctx.stroke();
+      ctx.fillStyle = '#0f2c4c'; diamond(ctx, cx, cy, 28, 38); ctx.fill();
+      ctx.strokeStyle = '#d8b25c'; ctx.lineWidth = 2.5; diamond(ctx, cx, cy, 28, 38); ctx.stroke();
+      ctx.fillStyle = '#e2c074'; diamond(ctx, cx, cy, 10, 14); ctx.fill();
+      const bx = cx + 64;
+      ctx.strokeStyle = '#c9a44c'; ctx.lineWidth = 3;
+      ctx.fillStyle = '#2c5a8c';
+      diamond(ctx, bx - 11, cy, 15, 21); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#1f6b6e';
+      diamond(ctx, bx + 11, cy, 15, 21); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#e2c074';
-      ctx.beginPath(); ctx.arc(cx, 128, 9, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#e2c074'; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.arc(cx, 128, 17, 0, Math.PI * 2); ctx.stroke();
+      diamond(ctx, bx - 11, cy, 4, 6); ctx.fill(); diamond(ctx, bx + 11, cy, 4, 6); ctx.fill();
+      ctx.strokeStyle = 'rgba(216,178,92,0.8)'; ctx.lineWidth = 2.5;
+      for (const sx of [-1, 1]) {
+        ctx.beginPath(); ctx.arc(cx + sx * 62, cy - 50, 9, 0.2, Math.PI * 1.4); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx + sx * 62, cy + 50, 9, Math.PI * 1.2, Math.PI * 2.4); ctx.stroke();
+      }
     }
   });
+
+  /* ---- blue lintel band: navy + gold 回纹 fret + diamond row ---- */
   T.blueband = cvs(512, 128, (ctx, w, h) => {
-    ctx.fillStyle = '#1b4a94'; ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#d9b25a'; ctx.fillRect(0, 0, w, 8); ctx.fillRect(0, h - 8, w, 8);
-    ctx.strokeStyle = '#e2c074'; ctx.lineWidth = 5; ctx.lineJoin = 'round';
-    for (let i = 0; i < 4; i++) {
-      const x = 64 + i * 128;
-      ctx.strokeRect(x - 42, 26, 84, 76);
-      ctx.strokeRect(x - 24, 42, 48, 44);
-      ctx.beginPath(); ctx.moveTo(x - 24, 64); ctx.lineTo(x + 24, 64); ctx.stroke();
+    ctx.fillStyle = '#15395a'; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#c9a44c'; ctx.lineWidth = 4;
+    ctx.strokeRect(0, 8, w, h - 16);
+    ctx.fillStyle = '#0f3f4a'; ctx.fillRect(0, 0, w, 8); ctx.fillRect(0, h - 8, w, 8);
+    ctx.strokeStyle = '#d8b25c'; ctx.lineWidth = 4; ctx.lineJoin = 'miter';
+    for (let i = 0; i < 8; i++) {
+      const x = 8 + i * 64, y = 26, s = 18;
+      ctx.beginPath();
+      ctx.moveTo(x, y + s * 2); ctx.lineTo(x, y); ctx.lineTo(x + s * 2, y); ctx.lineTo(x + s * 2, y + s * 1.4);
+      ctx.lineTo(x + s * 0.7, y + s * 1.4); ctx.lineTo(x + s * 0.7, y + s * 0.7); ctx.lineTo(x + s * 1.3, y + s * 0.7);
+      ctx.stroke();
+      ctx.fillStyle = '#1f6b6e';
+      diamond(ctx, x + 48, h / 2, 12, 14); ctx.fill();
+      ctx.strokeStyle = '#d8b25c'; ctx.lineWidth = 3; diamond(ctx, x + 48, h / 2, 12, 14); ctx.stroke();
+      ctx.fillStyle = '#e2c074'; diamond(ctx, x + 48, h / 2, 4, 5); ctx.fill();
+      ctx.strokeStyle = '#d8b25c'; ctx.lineWidth = 4;
     }
+    ctx.fillStyle = 'rgba(216,178,92,0.75)';
+    for (let x = 16; x < w; x += 32) { diamond(ctx, x, h - 28, 5, 6); ctx.fill(); }
   });
+
+  /* ---- porcelain panel: white ground, cobalt diamond net, octagonal frame ---- */
   T.porcelain = cvs(640, 320, (ctx, w, h) => {
-    ctx.fillStyle = '#eef2f0'; ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = '#274c94'; ctx.lineWidth = 12; ctx.strokeRect(12, 12, w - 24, h - 24);
-    ctx.lineWidth = 5; ctx.strokeRect(34, 34, w - 68, h - 68);
-    for (let i = 0; i < 7; i++) {
-      const cx = 80 + i * 80, cy = h / 2;
-      ctx.fillStyle = '#eef2f0'; ctx.strokeStyle = '#274c94'; ctx.lineWidth = 6;
-      ctx.beginPath(); ctx.moveTo(cx, cy - 62); ctx.lineTo(cx + 32, cy); ctx.lineTo(cx, cy + 62); ctx.lineTo(cx - 32, cy); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#274c94'; ctx.beginPath(); ctx.arc(cx, cy, 11, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#5a7dc0'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, 22, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#f0f4f0'; ctx.fillRect(0, 0, w, h);
+    const vg = ctx.createLinearGradient(0, 0, 0, h);
+    vg.addColorStop(0, 'rgba(180,200,220,0.25)'); vg.addColorStop(0.5, 'rgba(255,255,255,0)'); vg.addColorStop(1, 'rgba(160,185,205,0.28)');
+    ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
+    const cut = 46, m = 14;
+    const path = () => {
+      ctx.beginPath();
+      ctx.moveTo(m + cut, m); ctx.lineTo(w - m - cut, m); ctx.lineTo(w - m, m + cut); ctx.lineTo(w - m, h - m - cut);
+      ctx.lineTo(w - m - cut, h - m); ctx.lineTo(m + cut, h - m); ctx.lineTo(m, h - m - cut); ctx.lineTo(m, m + cut); ctx.closePath();
+    };
+    ctx.fillStyle = '#1c3f78'; path(); ctx.fill();
+    ctx.strokeStyle = '#e2c074'; ctx.lineWidth = 3; path(); ctx.stroke();
+    const cut2 = 40, m2 = 26;
+    const path2 = () => {
+      ctx.beginPath();
+      ctx.moveTo(m2 + cut2, m2); ctx.lineTo(w - m2 - cut2, m2); ctx.lineTo(w - m2, m2 + cut2); ctx.lineTo(w - m2, h - m2 - cut2);
+      ctx.lineTo(w - m2 - cut2, h - m2); ctx.lineTo(m2 + cut2, h - m2); ctx.lineTo(m2, h - m2 - cut2); ctx.lineTo(m2, m2 + cut2); ctx.closePath();
+    };
+    ctx.fillStyle = '#f2f6f2'; path2(); ctx.fill();
+    ctx.strokeStyle = '#2c56a0'; ctx.lineWidth = 3; path2(); ctx.stroke();
+    ctx.save(); path2(); ctx.clip();
+    ctx.strokeStyle = '#2c56a0'; ctx.lineWidth = 3.2;
+    const step = 46;
+    for (let d = -h; d < w + h; d += step) {
+      ctx.beginPath(); ctx.moveTo(d, 0); ctx.lineTo(d + h, h); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(d, h); ctx.lineTo(d + h, 0); ctx.stroke();
     }
-    ctx.fillStyle = '#274c94';
-    for (let i = 0; i < 8; i++) { ctx.beginPath(); ctx.arc(70 + i * 71, 60, 5, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.arc(70 + i * 71, h - 60, 5, 0, Math.PI * 2); ctx.fill(); }
+    ctx.fillStyle = '#1c3f78';
+    for (let d = -h; d < w + h; d += step) for (let e = -h; e < w + h; e += step) {
+      const x = (d + e) / 2, y = (e - d) / 2;
+      if (y % 1 === 0) { ctx.beginPath(); ctx.arc(x, y, 3.2, 0, Math.PI * 2); ctx.fill(); }
+    }
+    ctx.restore();
+    ctx.strokeStyle = '#e2c074'; ctx.lineWidth = 2.5;
+    for (const [cx, cy, dx, dy] of [[40, 40, 1, 1], [w - 40, 40, -1, 1], [40, h - 40, 1, -1], [w - 40, h - 40, -1, -1]]) {
+      ctx.beginPath(); ctx.moveTo(cx + dx * 16, cy); ctx.lineTo(cx + dx * 6, cy); ctx.lineTo(cx + dx * 6, cy + dy * 14); ctx.lineTo(cx + dx * 2, cy + dy * 14); ctx.stroke();
+    }
   });
+
+  /* ---- plaque ground: slim elegant frame, fine 回纹 grid, optional real calligraphy ---- */
   const drawPlaque = (ctx, w, h, withCallig) => {
-    ctx.fillStyle = '#153a68'; ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = '#d9b25a'; ctx.lineWidth = 10; ctx.strokeRect(9, 9, w - 18, h - 18);
-    for (let i = 0; i < 46; i++) {
-      const bx = 26 + i * 30;
-      ctx.fillStyle = i % 2 ? '#0f6b72' : '#2c62ab';
-      ctx.fillRect(bx, 26, 18, 34); ctx.fillRect(bx, h - 60, 18, 34);
-    }
-    for (let j = 0; j < 15; j++) {
-      const by = 72 + j * 26;
-      ctx.fillStyle = j % 2 ? '#2c62ab' : '#0f6b72';
-      ctx.fillRect(30, by, 34, 16); ctx.fillRect(w - 64, by, 34, 16);
-    }
-    ctx.strokeStyle = '#e2c074'; ctx.lineWidth = 5; ctx.strokeRect(76, 70, w - 152, h - 140);
-    const g = ctx.createLinearGradient(0, 70, 0, h - 70);
-    g.addColorStop(0, '#7a3a1e'); g.addColorStop(0.5, '#632b16'); g.addColorStop(1, '#4e2010');
-    ctx.fillStyle = g; ctx.fillRect(84, 78, w - 168, h - 156);
-    ctx.save(); ctx.beginPath(); ctx.rect(84, 78, w - 168, h - 156); ctx.clip();
-    ctx.strokeStyle = 'rgba(214,168,66,0.34)'; ctx.lineWidth = 3;
-    const cell = 46;
-    for (let y = 78; y < h - 78; y += cell) for (let x = 84; x < w - 84; x += cell) {
-      ctx.strokeRect(x + 10, y + 10, cell - 20, cell - 20);
-      ctx.strokeRect(x + 17, y + 17, cell - 34, cell - 34);
+    const og = ctx.createLinearGradient(0, 0, 0, h);
+    og.addColorStop(0, '#173e5a'); og.addColorStop(1, '#0f2d46');
+    ctx.fillStyle = og; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#c9a44c'; ctx.lineWidth = 6; ctx.strokeRect(8, 8, w - 16, h - 16);
+    ctx.fillStyle = '#d8b25c';
+    for (let x = 26; x < w - 20; x += 26) { diamond(ctx, x, 26, 6, 6); ctx.fill(); diamond(ctx, x, h - 26, 6, 6); ctx.fill(); }
+    for (let y = 48; y < h - 40; y += 26) { diamond(ctx, 24, y, 6, 6); ctx.fill(); diamond(ctx, w - 24, y, 6, 6); ctx.fill(); }
+    ctx.strokeStyle = '#8f3b2a'; ctx.lineWidth = 4; ctx.strokeRect(46, 44, w - 92, h - 88);
+    ctx.strokeStyle = '#c9a44c'; ctx.lineWidth = 3; ctx.strokeRect(54, 52, w - 108, h - 104);
+    const g = ctx.createLinearGradient(0, 60, 0, h - 60);
+    g.addColorStop(0, '#74361a'); g.addColorStop(0.5, '#5f2a15'); g.addColorStop(1, '#4a1f0f');
+    ctx.fillStyle = g; ctx.fillRect(60, 58, w - 120, h - 116);
+    ctx.save(); ctx.beginPath(); ctx.rect(60, 58, w - 120, h - 116); ctx.clip();
+    const cell = 38;
+    for (let y = 58; y < h - 58; y += cell) for (let x = 60; x < w - 60; x += cell) {
+      ctx.strokeStyle = 'rgba(206,160,70,0.30)'; ctx.lineWidth = 2.2;
+      ctx.strokeRect(x + 11, y + 11, cell - 22, cell - 22);
+      ctx.strokeStyle = 'rgba(206,160,70,0.16)'; ctx.lineWidth = 1.6;
+      ctx.strokeRect(x + 16, y + 16, cell - 32, cell - 32);
+      ctx.fillStyle = 'rgba(214,168,66,0.45)';
+      diamond(ctx, x, y, 3.5, 3.5); ctx.fill();
+      diamond(ctx, x + cell, y, 3.5, 3.5); ctx.fill();
+      diamond(ctx, x, y + cell, 3.5, 3.5); ctx.fill();
+      diamond(ctx, x + cell, y + cell, 3.5, 3.5); ctx.fill();
     }
     ctx.restore();
     if (withCallig) {
@@ -113,33 +187,49 @@ window.makeAll = async function () {
   };
   T.plaque_bg = cvs(1400, 520, (ctx, w, h) => drawPlaque(ctx, w, h, true));
   T.plaque_bg_back = cvs(1400, 520, (ctx, w, h) => drawPlaque(ctx, w, h, false));
+
+  /* ---- celadon cartouche: cream-green ground, double border, lozenge motif ---- */
   const celadonBase = (ctx, w, h, text) => {
-    ctx.fillStyle = '#dfe8d5'; ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = '#2f6a5d'; ctx.lineWidth = 8; ctx.strokeRect(10, 10, w - 20, h - 20);
-    ctx.strokeStyle = '#c9a34a'; ctx.lineWidth = 3; ctx.strokeRect(24, 24, w - 48, h - 48);
-    ctx.strokeStyle = 'rgba(47,106,93,0.55)'; ctx.lineWidth = 3;
-    for (const sx of [58, w - 58]) { ctx.beginPath(); ctx.arc(sx, h / 2, 20, 0, Math.PI * 2); ctx.stroke(); ctx.beginPath(); ctx.arc(sx, h / 2, 9, 0, Math.PI * 2); ctx.stroke(); }
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#e9eedc'); g.addColorStop(1, '#d5dfc6');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#1d4a52'; ctx.lineWidth = 7; ctx.strokeRect(8, 8, w - 16, h - 16);
+    ctx.strokeStyle = '#c9a34a'; ctx.lineWidth = 2.5; ctx.strokeRect(20, 20, w - 40, h - 40);
+    ctx.strokeStyle = '#2f6a5d'; ctx.lineWidth = 2.5;
+    for (const [cx, cy, dx, dy] of [[34, 34, 1, 1], [w - 34, 34, -1, 1], [34, h - 34, 1, -1], [w - 34, h - 34, -1, -1]]) {
+      ctx.beginPath(); ctx.moveTo(cx + dx * 14, cy); ctx.lineTo(cx, cy); ctx.lineTo(cx, cy + dy * 14); ctx.stroke();
+    }
     if (text) {
-      ctx.fillStyle = '#21493f'; ctx.font = 'bold 78px "KaiTi","STKaiti",serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      [...text].forEach((ch, i) => ctx.fillText(ch, w / 2 + (i - (text.length - 1) / 2) * 82, h / 2 + 6));
+      ctx.fillStyle = '#1c443c';
+      ctx.font = 'bold 74px "KaiTi","STKaiti",serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      [...text].forEach((ch, i) => ctx.fillText(ch, w / 2 + (i - (text.length - 1) / 2) * 84, h / 2 + 6));
+      ctx.strokeStyle = 'rgba(47,106,93,0.6)'; ctx.lineWidth = 2.5;
+      for (const sx of [46, w - 46]) { diamond(ctx, sx, h / 2, 12, 16); ctx.stroke(); diamond(ctx, sx, h / 2, 4, 6); ctx.stroke(); }
     } else {
-      ctx.strokeStyle = '#2f6a5d'; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.moveTo(w / 2 - 72, h / 2); ctx.lineTo(w / 2, h / 2 - 28); ctx.lineTo(w / 2 + 72, h / 2); ctx.lineTo(w / 2, h / 2 + 28); ctx.closePath(); ctx.stroke();
-      ctx.fillStyle = '#c9a34a'; ctx.beginPath(); ctx.moveTo(w / 2, h / 2 - 14); ctx.lineTo(w / 2 + 38, h / 2); ctx.lineTo(w / 2, h / 2 + 14); ctx.lineTo(w / 2 - 38, h / 2); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#2f6a5d'; diamond(ctx, w / 2, h / 2, 58, 34); ctx.fill();
+      ctx.strokeStyle = '#c9a34a'; ctx.lineWidth = 3; diamond(ctx, w / 2, h / 2, 58, 34); ctx.stroke();
+      ctx.fillStyle = '#e9eedc'; diamond(ctx, w / 2, h / 2, 34, 20); ctx.fill();
+      ctx.fillStyle = '#c9a34a'; diamond(ctx, w / 2, h / 2, 12, 8); ctx.fill();
+      ctx.strokeStyle = '#2f6a5d'; ctx.lineWidth = 3;
+      for (const sx of [70, w - 70]) { diamond(ctx, sx, h / 2, 16, 22); ctx.stroke(); ctx.fillStyle = '#2f6a5d'; diamond(ctx, sx, h / 2, 6, 8); ctx.fill(); }
     }
   };
   T.celadon_blank = cvs(384, 160, (ctx, w, h) => celadonBase(ctx, w, h, ''));
   T.celadon_mingde = cvs(384, 160, (ctx, w, h) => celadonBase(ctx, w, h, '明德'));
   T.celadon_xinmin = cvs(384, 160, (ctx, w, h) => celadonBase(ctx, w, h, '新民'));
+
+  /* ---- column: light cool-grey stone/concrete ---- */
   T.column = cvs(256, 512, (ctx, w, h) => {
-    ctx.fillStyle = '#63798e'; ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 200; i++) {
+    ctx.fillStyle = '#8a959c'; ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 220; i++) {
       const x = (i * 131) % w, y = (i * 977) % h;
-      ctx.fillStyle = `rgba(${i % 2 ? '255,255,255' : '20,30,45'},${0.03 + (i % 3) * 0.012})`;
+      ctx.fillStyle = `rgba(${i % 2 ? '255,255,255' : '40,50,60'},${0.025 + (i % 3) * 0.012})`;
       ctx.fillRect(x, y, 2, 16 + (i % 5) * 6);
     }
-    ctx.fillStyle = 'rgba(30,42,58,0.18)'; ctx.fillRect(0, h - 60, w, 60);
+    ctx.fillStyle = 'rgba(40,52,64,0.14)'; ctx.fillRect(0, h - 70, w, 70);
+    ctx.fillStyle = 'rgba(255,255,255,0.07)'; ctx.fillRect(0, 0, w, 40);
   });
+
   return T;
 };
 </script>

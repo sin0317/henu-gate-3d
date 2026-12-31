@@ -169,15 +169,15 @@ try:
         "wood": make_mat("wood", 0x4a2f22, 0.5),
         "wooddark": make_mat("wooddark", 0x2c1c14, 0.6),
         "grass": make_mat("grass", 0x6b8f55, 0.95),
-        "bluegrey": make_mat("bluegrey", 0x63798e, 0.82),
-        "bluegrey_d": make_mat("bluegrey_d", 0x4c6175, 0.85),
-        "bluegrey_l": make_mat("bluegrey_l", 0x7b91a4, 0.8),
+        "bluegrey": make_mat("bluegrey", 0x87929a, 0.82),
+        "bluegrey_d": make_mat("bluegrey_d", 0x6d7880, 0.85),
+        "bluegrey_l": make_mat("bluegrey_l", 0xa3acb3, 0.8),
         "iron": make_mat("iron", 0x25282c, 0.45, 0.7),
         "gate_gold": make_mat("gate_gold", 0xa9852f, 0.4, 0.75),
         "tile": make_mat("tile", 0x4e545a, 0.55, 0.1),
-        "ridge": make_mat("ridge", 0x444a50, 0.6),
-        "eavered": make_mat("eavered", 0x7a2c22, 0.65),
-        "teal": make_mat("teal", 0x1d6a70, 0.6),
+        "ridge": make_mat("ridge", 0x55514a, 0.6),
+        "eavered": make_mat("eavered", 0x6d2a21, 0.65),
+        "teal": make_mat("teal", 0x1c5c62, 0.6),
         "paint_blue": make_mat("paint_blue", 0x184a92, 0.6),
         "paint_navy": make_mat("paint_navy", 0x12386f, 0.6),
         "gold": make_mat("gold", 0xd6a842, 0.32, 0.85),
@@ -387,14 +387,22 @@ try:
         make_mat("fl_white", 0xf1ece0, 0.7),
     ]
     rnd_fl = random.Random(42)
+    white_f = make_mat("fence_white", 0xeeeeea, 0.6)
     for sx in (-1, 1):
-        bx = sx * 8.2
-        box("flower_bed", 3.6, 0.42, 1.5, bx, 0.45, 5.0, M["leaf3"], 0.08)
-        for i in range(30):
-            fx = bx + (rnd_fl.random() - 0.5) * 3.2
-            fz = 5.0 + (rnd_fl.random() - 0.5) * 1.2
+        bx = sx * 8.3
+        box("flower_bed", 4.9, 0.42, 1.25, bx, 0.45, 4.95, M["leaf3"], 0.08)
+        for i in range(46):
+            fx = bx + (rnd_fl.random() - 0.5) * 4.5
+            fz = 4.95 + (rnd_fl.random() - 0.5) * 1.0
             fr = 0.09 + rnd_fl.random() * 0.05
-            sphere("flower", fr, fx, 0.72 + rnd_fl.random() * 0.12, fz, flower_mats[i % 4], subdiv=1, smooth=True)
+            mfl = flower_mats[0] if 4 <= i % 10 <= 7 else flower_mats[1 + (i % 3)]
+            sphere("flower", fr, fx, 0.72 + rnd_fl.random() * 0.12, fz, mfl, subdiv=1, smooth=True)
+        # low white fence along front of bed
+        for i in range(11):
+            px = bx - 2.4 + i * 0.48
+            box("fence_post", 0.07, 0.42, 0.07, px, 0.43, 5.62, white_f)
+        box("fence_rail", 5.0, 0.06, 0.06, bx, 0.58, 5.62, white_f)
+        box("fence_rail", 5.0, 0.06, 0.06, bx, 0.34, 5.62, white_f)
 
     # ---------- lighting ----------
     world = bpy.data.worlds.new("World"); bpy.context.scene.world = world
